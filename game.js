@@ -2,7 +2,10 @@
   "use strict";
 
   const { puzzles, practice } = globalThis.RankOnePuzzles;
+  const topics = globalThis.RankOneTopics;
+  const { makeTopicPuzzle } = globalThis.RankOneTopicPuzzle;
   const { daily, summarize, limit, validateMoves, rankLabel } = globalThis.RankOneRules;
+  const dailyTopicCount = puzzles.length + topics.length;
   const byId = id => document.getElementById(id);
   const modeButtons = [...document.querySelectorAll("[data-mode]")];
   const viewButtons = [...document.querySelectorAll("[data-view]")];
@@ -58,7 +61,8 @@
     }
   };
 
-  let day = daily();
+  let day = daily(dailyTopicCount);
+  let dailyPuzzle = getDailyPuzzle();
   let dailyMoves = readDaily();
   let practiceMoves = [];
   let mode = "daily";
@@ -71,18 +75,24 @@
     })[character]);
   }
 
+  function getDailyPuzzle() {
+    const topicPosition = day.index - puzzles.length;
+    return puzzles[day.index] ?? makeTopicPuzzle(topics[topicPosition], topicPosition);
+  }
+
   function readDaily() {
     try {
-      return validateMoves(puzzles[day.index], JSON.parse(localStorage.getItem(keyPrefix + day.key)));
+      return validateMoves(dailyPuzzle, JSON.parse(localStorage.getItem(keyPrefix + day.key)));
     } catch {
       return [];
     }
   }
 
   function refreshDay() {
-    const next = daily();
+    const next = daily(dailyTopicCount);
     if (next.key === day.key) return false;
     day = next;
+    dailyPuzzle = getDailyPuzzle();
     dailyMoves = readDaily();
     if (mode === "daily") {
       selected = null;
@@ -94,7 +104,7 @@
 
   function currentGame() {
     return mode === "daily"
-      ? { puzzle: puzzles[day.index], moves: dailyMoves }
+      ? { puzzle: dailyPuzzle, moves: dailyMoves }
       : { puzzle: practice, moves: practiceMoves };
   }
 
@@ -210,7 +220,7 @@
       latest.citation && !previous.citation ? "Source cited." : ""
     ].filter(Boolean).join(" ");
     const lead = puzzle.leads.find(id => !moves.includes(id));
-    const nextClue = lead && !finished ? hints[puzzle.id][lead] : "";
+    const nextClue = lead && !finished ? (puzzle.hints ?? hints[puzzle.id])[lead] : "";
     feedback.innerHTML = `<strong>Move ${moves.length} · ${movement}</strong>`
       + escape([latest.edit.effect, newBonus, nextClue].filter(Boolean).join(" "));
   }

@@ -16,7 +16,7 @@ Then open [the local game](http://127.0.0.1:8765/).
 2. Preview an edit card. Play it to spend a move and see how the results change.
 3. Play five different edits. Your best position is your score. Answer selection and AI citation are bonus outcomes.
 
-The daily board changes at midnight Manila time. Seven puzzles rotate by date. Your daily progress and completed score are saved in the current browser when local storage is available. Practice uses its own replayable board.
+The daily board changes at midnight Manila time. The calendar has 1,047 distinct topics, with seven handcrafted boards and 1,040 specific search queries. Everyone gets the same topic each day. Every topic appears once before the pool reshuffles, and the same topic never appears on consecutive days. Your daily progress and completed score are saved in the current browser when local storage is available. Practice uses its own replayable board.
 
 ## Project files
 
@@ -24,7 +24,8 @@ The daily board changes at midnight Manila time. Seven puzzles rotate by date. Y
 | --- | --- |
 | `index.html` | Game screen and markup |
 | `styles.css` | Responsive layout and visual design |
-| `puzzles.js` | Seven daily boards and a practice board |
+| `puzzles.js` | Seven handcrafted daily boards and a practice board |
+| `topics.js` and `topic-puzzle.js` | Topic catalog and puzzle variations |
 | `rules.js` | Date rotation, edit combinations, and scoring |
 | `game.js` | Interaction, evidence views, progress, and sharing |
 | `build.cjs` and `vercel.json` | Static build and Vercel project settings |

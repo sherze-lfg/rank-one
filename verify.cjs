@@ -2,9 +2,13 @@
 
 const assert = require("node:assert/strict");
 require("./puzzles.js");
+require("./topics.js");
+require("./topic-puzzle.js");
 require("./rules.js");
 
 const { puzzles, practice } = globalThis.RankOnePuzzles;
+const topics = globalThis.RankOneTopics;
+const { makeTopicPuzzle } = globalThis.RankOneTopicPuzzle;
 const { daily, evaluate, summarize, limit, validateMoves } = globalThis.RankOneRules;
 
 function subsets(ids, start = 0, cards = []) {
@@ -17,7 +21,12 @@ function subsets(ids, start = 0, cards = []) {
 }
 
 assert.equal(puzzles.length, 7);
-for (const puzzle of [...puzzles, practice]) {
+assert(topics.length >= 1000);
+const generated = topics.map(makeTopicPuzzle);
+const dailyPuzzles = [...puzzles, ...generated];
+assert.equal(new Set(dailyPuzzles.map(puzzle => puzzle.query)).size, dailyPuzzles.length);
+assert.equal(new Set(dailyPuzzles.map(puzzle => puzzle.id)).size, dailyPuzzles.length);
+for (const puzzle of [...dailyPuzzles, practice]) {
   const ids = puzzle.edits.map(edit => edit.id);
   assert.equal(ids.length, 8, puzzle.id);
   assert.equal(new Set(ids).size, ids.length, puzzle.id);
@@ -44,13 +53,32 @@ for (const puzzle of [...puzzles, practice]) {
   for (const moves of boards) {
     assert.deepEqual(evaluate(puzzle, moves), evaluate(puzzle, [...moves].reverse()), puzzle.id);
   }
-  console.log(`${puzzle.id}: ${boards.length} states, #1 in ${earliestWin}, ${bestRoutes.length} shortest paths, ${winningRoutes.length} distinct winning routes`);
+  if (puzzle === practice || !puzzle.id.startsWith("topic-")) {
+    console.log(`${puzzle.id}: ${boards.length} states, #1 in ${earliestWin}, ${bestRoutes.length} shortest paths, ${winningRoutes.length} distinct winning routes`);
+  }
 }
 
-assert.equal(daily(new Date("2026-12-08T16:00:00Z")).index, 0);
-assert.equal(daily(new Date("2026-12-09T15:59:59Z")).key, "2026-12-09");
-assert.equal(daily(new Date("2026-12-09T16:00:00Z")).index, 1);
-assert.equal(daily(new Date("2026-12-15T16:00:00Z")).index, 0);
+const launch = Date.parse("2026-12-08T16:00:00Z");
+const count = dailyPuzzles.length;
+const calendarDay = (offset, milliseconds = 0) => daily(count, new Date(launch + offset * 86400000 + milliseconds));
+const firstSchedule = Array.from({ length: count }, (_, offset) => calendarDay(offset).index);
+const secondSchedule = Array.from({ length: count }, (_, offset) => calendarDay(offset + count).index);
+
+assert.deepEqual(firstSchedule.slice(0, 4), [0, 752, 823, 1020]);
+assert.equal(calendarDay(1, -1).key, "2026-12-09");
+assert.equal(calendarDay(1).key, "2026-12-10");
+assert.equal(calendarDay(1).number, 2);
+assert.equal(calendarDay(1).index, calendarDay(1, 12 * 60 * 60 * 1000).index);
+assert.equal(new Set(firstSchedule).size, count);
+assert.equal(new Set(secondSchedule).size, count);
+assert.notDeepEqual(firstSchedule, secondSchedule);
+for (let batch = 1; batch <= 200; batch += 1) {
+  const start = batch * count;
+  assert.notEqual(calendarDay(start - 1).index, calendarDay(start).index);
+  assert.notEqual(calendarDay(start).index, calendarDay(start + 1).index);
+}
+
+console.log(`Verified ${count} distinct daily topics and 200 shuffle boundaries.`);
 assert.deepEqual(validateMoves(practice, ["speed", "speed"]), []);
 assert.deepEqual(validateMoves(practice, ["unknown"]), []);
 assert.deepEqual(validateMoves(practice, ["answer", "table"]), ["answer", "table"]);
@@ -70,4 +98,4 @@ assert.equal(bus.current.answer, true);
 const garden = summarize(puzzles.find(puzzle => puzzle.id === "garden"), ["embed"]);
 assert(garden.current.rank > garden.start.rank);
 assert.equal(garden.best, garden.start.rank);
-console.log("Rotation, storage validation, movement, bonus, and best-rank checks passed.");
+console.log("Solvability, storage validation, movement, bonus, and best-rank checks passed.");
