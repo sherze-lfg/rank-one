@@ -103,13 +103,14 @@
     const outcome = summarize(puzzle, moves);
     const finished = moves.length === limit;
     modeButtons.forEach(button => button.setAttribute("aria-pressed", button.dataset.mode === mode));
-    byId("query").textContent = "“" + puzzle.query + "”";
+    byId("query").textContent = puzzle.query;
     byId("brief").textContent = puzzle.brief;
     byId("mission-site").textContent = puzzle.site + " · " + puzzle.domain;
     byId("mission-label").textContent = mode === "daily" ? "Daily puzzle " + day.number + " · " + day.label : "Practice puzzle";
     byId("best-rank").textContent = rankLabel(outcome.best);
     byId("best-rank").classList.toggle("is-unranked", outcome.best === null);
-    byId("start-rank").textContent = outcome.start.rank === null ? "Started unranked" : "Started at " + rankLabel(outcome.start.rank);
+    byId("current-rank").textContent = rankLabel(outcome.current.rank);
+    byId("current-rank").classList.toggle("is-unranked", outcome.current.rank === null);
     byId("attempts").innerHTML = Array.from({ length: limit }, (_, index) => {
       const turn = outcome.turns[index];
       return turn
@@ -119,7 +120,7 @@
     byId("bonuses").innerHTML = [
       ["Answer picked", outcome.current.answer],
       ["Source cited", outcome.current.citation]
-    ].map(([label, earned]) => `<span class="bonus ${earned ? "earned" : ""}"><strong>${label}</strong> · ${earned ? "Earned" : "Open"}</span>`).join("");
+    ].map(([label, earned]) => `<span class="bonus ${earned ? "earned" : ""}"><strong>${label}</strong><span>${earned ? "Earned" : "Available"}</span></span>`).join("");
     renderEvidence(puzzle, outcome);
     renderDeck(puzzle, moves, finished);
     renderFeedback(puzzle, moves, outcome, finished);
@@ -164,7 +165,6 @@
         <ul>${puzzle.audit.map(item => `<li>${escape(item)}</li>`).join("")}</ul>
       </div>
     </div>`;
-    byId("audit-count").textContent = puzzle.audit.length;
     renderView();
   }
 
@@ -178,20 +178,19 @@
     const remaining = limit - moves.length;
     byId("remaining").textContent = remaining + (remaining === 1 ? " move left" : " moves left");
     byId("edits-title").textContent = finished ? "Your edit deck" : "Choose an edit";
-    byId("edits-subtitle").textContent = finished ? "Your five moves are marked below." : "Preview a change before playing it.";
     byId("deck").innerHTML = puzzle.edits.map(edit => {
       const turn = moves.indexOf(edit.id);
+      const expanded = selected === edit.id;
       return `<button type="button" class="edit-card ${turn >= 0 ? "is-used" : ""}" data-edit="${edit.id}"
-        aria-pressed="${selected === edit.id}" aria-controls="edit-preview" ${turn >= 0 || finished ? "disabled" : ""}>
-        <span class="card-type">${edit.type}${turn >= 0 ? ` <small>· Move ${turn + 1}</small>` : ""}</span>
+        aria-expanded="${expanded}" ${expanded ? 'aria-controls="edit-preview"' : ""} ${turn >= 0 || finished ? "disabled" : ""}>
         <span>${escape(edit.label)}</span>
-      </button>`;
+        <span class="card-type">${turn >= 0 ? `Move ${turn + 1}` : edit.type}</span>
+      </button>
+      ${expanded ? `<div class="preview" id="edit-preview">
+        <p>${escape(edit.preview)}</p>
+        <button type="button" class="primary" id="play-edit">Play this edit</button>
+      </div>` : ""}`;
     }).join("");
-    const edit = puzzle.edits.find(edit => edit.id === selected);
-    byId("edit-preview").hidden = finished;
-    byId("edit-preview").innerHTML = edit
-      ? `<div class="preview"><strong>${escape(edit.label)}</strong><p>${escape(edit.preview)}</p><button type="button" class="primary" id="play-edit">Play this edit</button></div>`
-      : '<div class="preview"><p>Select any available card to see what it would change.</p></div>';
   }
 
   function renderFeedback(puzzle, moves, outcome, finished) {
@@ -302,15 +301,16 @@
     renderView();
   }));
   byId("deck").addEventListener("click", event => {
+    if (event.target.closest("#play-edit")) {
+      playEdit();
+      return;
+    }
     const card = event.target.closest("[data-edit]");
     if (!card || card.disabled || (mode === "daily" && refreshDay())) return;
-    selected = card.dataset.edit;
+    selected = selected === card.dataset.edit ? null : card.dataset.edit;
     const { puzzle, moves } = currentGame();
     renderDeck(puzzle, moves, false);
-    byId("deck").querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
-  });
-  byId("edit-preview").addEventListener("click", event => {
-    if (event.target.id === "play-edit") playEdit();
+    byId("deck").querySelector('[data-edit="' + card.dataset.edit + '"]').focus({ preventScroll: true });
   });
   byId("recap").addEventListener("click", event => {
     if (event.target.id === "share-result") shareResult();

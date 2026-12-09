@@ -27,8 +27,15 @@ The daily board changes at midnight Manila time. Seven puzzles rotate by date. Y
 | `puzzles.js` | Seven daily boards and a practice board |
 | `rules.js` | Date rotation, edit combinations, and scoring |
 | `game.js` | Interaction, evidence views, progress, and sharing |
+| `build.cjs` and `vercel.json` | Static build and Vercel project settings |
 | `verify.cjs` | Solver and regression checks |
 
 The game uses plain HTML, CSS, and JavaScript. It runs without an API or build step. Positions, answer selections, and citations come from the game’s authored simulation.
 
 Run `node verify.cjs` after editing a board. The solver checks every set of up to five moves and verifies that each board has multiple winning routes and a route that earns both bonuses.
+
+## Deploy on Vercel
+
+Import the GitHub repository into Vercel and use the repository root as the project directory. The committed settings select the Other framework preset, skip dependency installation, run `node build.cjs`, and serve `dist`. The game uses browser storage and needs no environment variables.
+
+To preview the same output locally, run `node build.cjs` and then `python -m http.server 8765 --bind 127.0.0.1 --directory dist`.
